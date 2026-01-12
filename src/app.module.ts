@@ -18,6 +18,8 @@ import { MatchModule } from './match/match.module';
 import { VenueModule } from './venue/venue.module';
 import { PointTableModule } from './point-table/point-table.module';
 import { ScoreModule } from './score/score.module';
+import { SubscriptionModule } from './subscription/subscription.module';
+import { RoleModule } from './role/role.module';
 
 @Module({
   imports: [
@@ -39,6 +41,8 @@ import { ScoreModule } from './score/score.module';
     VenueModule,
     PointTableModule,
     ScoreModule,
+    SubscriptionModule,
+    RoleModule,
   ],
   controllers: [],
   providers: [ChatGateway],

@@ -26,7 +26,7 @@ export class UserController {
   constructor(private readonly userService: UserService) {}
 
   @Public()
-  @Post()
+  @Post("signup")
   @ApiOperation({ summary: 'Create user' })
   @ApiResponse({
     status: 201,

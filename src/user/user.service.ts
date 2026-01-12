@@ -7,14 +7,20 @@ import { CacheService } from 'src/cache/cache.service';
 import { EmailProducer } from 'src/queue/email/email.producer';
 import { ChatGateway } from 'src/chat/chat.gateway';
 import { Cron } from '@nestjs/schedule';
+import { successResponse } from 'src/utils/success-response.util';
+import { JwtService } from '@nestjs/jwt';
+import { SUBSCRIPTION_STATUS } from 'src/utils/subscriptionStatus';
+import { SmsProducer } from 'src/queue/sms/sms.producer';
 
 @Injectable()
 export class UserService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly jwtService: JwtService,
     private readonly cacheService: CacheService,
     private readonly emailProducer: EmailProducer,
     private readonly notificationGateway: ChatGateway,
+    private readonly smsProducer: SmsProducer,
   ) {}
   async create(createUserDto: CreateUserDto) {
     const user = createUserSchema.safeParse(createUserDto);
@@ -43,11 +49,26 @@ export class UserService {
     });
 
     await this.emailProducer.sendWelcomeEmail(userInfo);
+    await this.smsProducer.sendSmsNotification({
+      phoneNumber: userInfo.name,
+      message: 'Welcome to the app',
+    });
     await this.notificationGateway.handleMessage({
       user: userInfo.email,
       text: 'Welcome to the app',
     });
-    return userInfo;
+
+    const payload = {
+      sub: userInfo.id,
+      email: userInfo.email,
+      role: userInfo.roles,
+    };
+
+    const userResponse = {
+      accessToken: await this.jwtService.signAsync(payload),
+      subscriptionStatus: SUBSCRIPTION_STATUS.INACTIVE,
+    };
+    return successResponse(userResponse, 'User created successfully', 201);
   }
 
   async signUpWithGoogle(userInfo: any) {

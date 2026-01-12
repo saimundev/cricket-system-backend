@@ -1,66 +1,30 @@
-import { Injectable } from '@nestjs/common';
-import Stripe from 'stripe';
-import { ConfigService } from '@nestjs/config';
-
-interface PaymentRecord {
-  orderId: string;
-  amount: number;
-  currency: string;
-  status: string;
-  createdAt: Date;
-}
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { StripeService } from './gateways/stripe/stripe.service';
+import { SslCommerzService } from './gateways/sslcommerz/sslcommerz.service';
+import { BkashService } from './gateways/bkash/bkash.service';
 
 @Injectable()
 export class PaymentService {
-  private stripe: Stripe;
-  private payments: PaymentRecord[] = [];
-  constructor(private config: ConfigService) {
-    this.stripe = new Stripe(config.get('STRIPE_SECRET_KEY')!, {
-      apiVersion: '2025-09-30.clover',
-    });
-  }
+  constructor(
+    private stripeService: StripeService,
+    private sslCommerzService: SslCommerzService,
+    private bkashService: BkashService,
+  ) {}
 
-  async createCheckoutSession(orderId: string, amount: number) {
-    const session = await this.stripe.checkout.sessions.create({
-      payment_method_types: ['card'],
-      line_items: [
-        {
-          price_data: {
-            currency: 'usd',
-            product_data: {
-              name: 'saimun product',
-              description: 'saimun product',
-              images: [
-                'https://www.bigfootdigital.co.uk/wp-content/uploads/2020/07/image-optimisation-scaled.jpg',
-              ],
-            },
-            unit_amount: 100 * 100,
-          },
-          quantity: 1,
-        },
-      ],
-      mode: 'payment',
-      success_url: `http://localhost:5173/success?orderId=${orderId}`,
-      cancel_url: 'http://localhost:5173/cancel',
-      metadata: { orderId },
-    });
+  async checkout(orderId: string, amount: number, method: string ) {
+    switch (method) {
+      case 'stripe':
+        return this.stripeService.pay(orderId, amount);
 
-    return session.url;
-  }
+      case 'sslcommerz':
+        return this.sslCommerzService.pay(orderId,amount);
 
-  async handleWebhook(event: Stripe.Event) {
-    switch (event.type) {
-      case 'checkout.session.completed':
-        const session = event.data.object as any;
-        this.payments.push({
-          orderId: session.metadata.orderId,
-          amount: session.amount_total / 100,
-          currency: session.currency,
-          status: 'paid',
-          createdAt: new Date(),
-        });
-        console.log('✅ Payment recorded:', event.data.object);
-        break;
+      case 'bkash':
+        return this.bkashService.pay(orderId,amount);
+
+      default:
+        throw new BadRequestException('Invalid payment method');
     }
   }
+
 }

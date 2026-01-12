@@ -34,8 +34,9 @@ export class AuthController {
 
   @Public()
   @Get('google/callback')
-  async googleCallback(@Query('code') code: string) {
-    return this.authService.googleCallback(code);
+  async googleCallback(@Query('code') code: string, @Res() res: Response) {
+    const accessToken = await this.authService.googleCallback(code);
+    return res.redirect(`${process.env.FRONTEND_URL}/social-callback?token=${accessToken}`);
   }
 
   @Public()
@@ -47,7 +48,8 @@ export class AuthController {
 
   @Public()
   @Get('facebook/callback')
-  async facebookCallback(@Query('code') code: string) {
-    return this.authService.facebookCallback(code);
+  async facebookCallback(@Query('code') code: string,@Res() res: Response) {
+    const accessToken = await this.authService.facebookCallback(code);
+    return res.redirect(`${process.env.FRONTEND_URL}/social-callback?token=${accessToken}`);
   }
 }

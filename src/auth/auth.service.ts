@@ -6,6 +6,8 @@ import { loginSchema } from './dot/login.dto';
 import { UserService } from 'src/user/user.service';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
+import { SUBSCRIPTION_STATUS } from 'src/utils/subscriptionStatus';
+import { successResponse } from 'src/utils/success-response.util';
 
 @Injectable()
 export class AuthService {
@@ -24,6 +26,9 @@ export class AuthService {
     const existUser = await this.prisma.user.findUnique({
       where: {
         email: user.data.email,
+      },
+      include: {
+        role: true,
       },
     });
 
@@ -44,11 +49,15 @@ export class AuthService {
       sub: existUser.id,
       email: existUser.email,
       role: existUser.roles,
+      permissions: existUser.role?.permissions || [],
     };
 
-    return {
-      access_token: await this.jwtService.signAsync(payload),
+    const userResponse = {
+      accessToken: await this.jwtService.signAsync(payload),
+      subscriptionStatus: SUBSCRIPTION_STATUS.INACTIVE,
     };
+
+    return successResponse(userResponse, 'Login successful', 200);
   }
 
   redirectToGoogle() {
@@ -100,9 +109,7 @@ export class AuthService {
       role: user.roles,
     };
 
-    return {
-      access_token: await this.jwtService.signAsync(payload),
-    };
+    return await this.jwtService.signAsync(payload);
   }
 
   redirectToFacebook() {
@@ -162,8 +169,6 @@ export class AuthService {
       role: user.roles,
     };
 
-    const token = await this.jwtService.signAsync(payload);
-
-    return { access_token: token };
+    return await this.jwtService.signAsync(payload);
   }
 }

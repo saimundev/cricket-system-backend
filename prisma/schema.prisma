@@ -12,13 +12,62 @@ enum Role {
   SCORER
 }
 
+enum PlanName {
+  FREE
+  BASIC
+  PRO
+  PREMIUM
+}
+
+enum SubStatus {
+  ACTIVE
+  PENDING
+  EXPIRED
+  CANCELLED
+  INACTIVE
+}
+
+enum RoleStatus {
+  ACTIVE
+  INACTIVE
+}
+
 model User {
   id        Int      @id @default(autoincrement())
   name      String
   email     String   @unique
   password  String
   roles     Role     @default(ADMIN)
+  roleId    Int?
+  role      Roles?   @relation(fields: [roleId], references: [id])
   createdAt DateTime @default(now())
+  subscription Subscription?
+
+}
+
+model Subscription {
+  id            Int      @id @default(autoincrement())
+  userId        Int      @unique
+  planName      PlanName    @default(FREE)
+  price         Float       @default(0)
+  status        SubStatus   @default(INACTIVE)
+  startAt       DateTime?
+  expireAt      DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  user          User        @relation(fields: [userId], references: [id])
+}
+
+model Roles {
+  id            Int          @id @default(autoincrement())
+  name          String
+  description   String
+  status        RoleStatus   @default(ACTIVE)
+  permissions   Json
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  users         User[]
 }
 
 model Tournament {
@@ -106,7 +155,12 @@ model Match {
 model Venue {
   id         Int          @id @default(autoincrement())
   name       String
-  location   String
+  city       String
+  country    String
+  pitchType  String
+  establishedYear String
+  homeTeam   String
+  matchHosted Int
   capacity   Int
   imageUrl   String
   match      Match[]

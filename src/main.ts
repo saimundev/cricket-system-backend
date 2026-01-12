@@ -4,9 +4,28 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { RolesGuard } from './auth/roles.guard';
 import { AuthGuard } from './auth/auth.guard';
 import { HttpExceptionFilter } from './common/filter/http-exception.filter';
+import * as express from 'express';
+
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule,{
+    cors: {
+      origin: 'http://localhost:3001',
+    },
+  });
+
+
+  // Stripe webhook only
+ app.use(
+    '/api/v1/payments/stripe/webhook',
+    express.raw({ type: 'application/json' }),
+  );
+
+  // Stripe webhook only
+  app.use(express.json());
+  app.use(express.urlencoded({ extended: true }));
+
+  // Set global prefix
   app.setGlobalPrefix('api/v1');
 
   // Configure global filters
@@ -26,6 +45,7 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api/v1/docs', app, document);
 
+  // Start the server
   await app.listen(process.env.PORT ?? 3000, () => {
     console.log(`Server started on port ==> ${process.env.PORT ?? 3000}`);
   });
